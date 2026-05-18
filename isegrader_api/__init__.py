@@ -7,6 +7,7 @@ from .auth import auth_bp
 from .config import BASE_DIR, Config
 from .extensions import cors, db, jwt
 from .problems import problems_bp
+from .resources import resources_bp
 from .seed import seed_database
 
 WEB_DIR = BASE_DIR / "web"
@@ -31,12 +32,18 @@ def create_app(config: type[Config] | dict | None = None) -> Flask:
         description_dir = BASE_DIR / description_dir
     app.config["DESCRIPTION_DIR"] = str(description_dir)
 
+    resource_dir = Path(app.config["RESOURCE_DIR"])
+    if not resource_dir.is_absolute():
+        resource_dir = BASE_DIR / resource_dir
+    app.config["RESOURCE_DIR"] = str(resource_dir)
+
     db.init_app(app)
     jwt.init_app(app)
     cors.init_app(app, resources={r"/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(problems_bp)
+    app.register_blueprint(resources_bp)
 
     @app.get("/hello")
     def hello() -> str:
@@ -63,6 +70,7 @@ def create_app(config: type[Config] | dict | None = None) -> Flask:
 
     with app.app_context():
         Path(app.config["DESCRIPTION_DIR"]).mkdir(parents=True, exist_ok=True)
+        Path(app.config["RESOURCE_DIR"]).mkdir(parents=True, exist_ok=True)
         if app.config["AUTO_CREATE_DB"]:
             db.create_all()
             if app.config["SEED_DATABASE"]:
